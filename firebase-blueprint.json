@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Profil dan hak akses admin SIPETA SMANSA (tanpa password).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "status", "createdAt"]
+    },
+    "VisitRequest": {
+      "title": "VisitRequest",
+      "description": "Dokumen lengkap pengajuan kunjungan tamu (mengandung PII, hanya admin dapat membaca).",
+      "type": "object",
+      "properties": {
+        "registrationNumber": { "type": "string", "minLength": 10, "maxLength": 40, "pattern": "^SMANSA-[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "origin": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 25 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "purpose": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "meetWith": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "visitDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "visitTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "visitorCount": { "type": "number" },
+        "additionalNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "hasDocument": { "type": "boolean" },
+        "documentOriginalName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "documentMime": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "documentSize": { "type": "number" },
+        "status": { "type": "string", "enum": ["MENUNGGU PERSETUJUAN", "DISETUJUI", "DITOLAK", "SELESAI"] },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "isWalkIn": { "type": "boolean" },
+        "consentAccurate": { "type": "boolean" },
+        "consentRules": { "type": "boolean" },
+        "consentPrivacy": { "type": "boolean" },
+        "reviewedByUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "reviewedByName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationNumber",
+        "fullName",
+        "origin",
+        "category",
+        "phone",
+        "email",
+        "purpose",
+        "meetWith",
+        "visitDate",
+        "visitTime",
+        "visitorCount",
+        "additionalNote",
+        "hasDocument",
+        "documentOriginalName",
+        "documentMime",
+        "documentSize",
+        "status",
+        "adminNote",
+        "isWalkIn",
+        "consentAccurate",
+        "consentRules",
+        "consentPrivacy",
+        "reviewedByUid",
+        "reviewedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitStatusPublic": {
+      "title": "VisitStatusPublic",
+      "description": "Proyeksi status kunjungan non-sensitif (tanpa email/telepon) untuk halaman Cek Status.",
+      "type": "object",
+      "properties": {
+        "registrationNumber": { "type": "string", "minLength": 10, "maxLength": 40, "pattern": "^SMANSA-[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "origin": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "purpose": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "meetWith": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "visitDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "visitTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "visitorCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["MENUNGGU PERSETUJUAN", "DISETUJUI", "DITOLAK", "SELESAI"] },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationNumber",
+        "fullName",
+        "origin",
+        "purpose",
+        "meetWith",
+        "visitDate",
+        "visitTime",
+        "visitorCount",
+        "status",
+        "adminNote",
+        "submittedAt",
+        "updatedAt"
+      ]
+    },
+    "VisitStatusHistory": {
+      "title": "VisitStatusHistory",
+      "description": "Riwayat perubahan status kunjungan non-sensitif.",
+      "type": "object",
+      "properties": {
+        "oldStatus": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "newStatus": { "type": "string", "enum": ["MENUNGGU PERSETUJUAN", "DISETUJUI", "DITOLAK", "SELESAI"] },
+        "note": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["oldStatus", "newStatus", "note", "actorName", "createdAt"]
+    },
+    "GuestBookEntry": {
+      "title": "GuestBookEntry",
+      "description": "Catatan check-in dan check-out Buku Tamu Digital.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "registrationNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "origin": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "purpose": { "type": "string", "minLength": 2, "maxLength": 250 },
+        "meetWith": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "arrivalDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "checkInTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "checkOutTime": { "type": "string", "minLength": 0, "maxLength": 5 },
+        "receivedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "receivedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isWalkIn": { "type": "boolean" },
+        "note": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestId",
+        "registrationNumber",
+        "fullName",
+        "origin",
+        "purpose",
+        "meetWith",
+        "arrivalDate",
+        "checkInTime",
+        "checkOutTime",
+        "receivedByUid",
+        "receivedByName",
+        "isWalkIn",
+        "note",
+        "createdAt"
+      ]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Pengaturan profil dan informasi layanan SMA Negeri 1 Bandung.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "npsn": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "website": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "welcomeTitle": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "welcomeMessage": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "appDescription": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "serviceDays": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "serviceHours": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "serviceNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "requirements": { "type": "array" },
+        "rules": { "type": "array" },
+        "targetUnits": { "type": "array" },
+        "visitorCategories": { "type": "array" },
+        "maxUploadMb": { "type": "number" },
+        "picTitle": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "picName": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "appName",
+        "schoolName",
+        "npsn",
+        "address",
+        "phone",
+        "email",
+        "website",
+        "welcomeTitle",
+        "welcomeMessage",
+        "appDescription",
+        "serviceDays",
+        "serviceHours",
+        "serviceNote",
+        "requirements",
+        "rules",
+        "targetUnits",
+        "visitorCategories",
+        "maxUploadMb",
+        "picTitle",
+        "picName",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Log aktivitas audit admin SIPETA SMANSA.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "adminName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetRef": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "details": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminName", "action", "targetType", "targetRef", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "AdminProfile" },
+      "description": "Daftar profil dan peran admin yang sudah terautentikasi."
+    },
+    "/visit_requests/{regNumber}": {
+      "schema": { "$ref": "VisitRequest" },
+      "description": "Koleksi utama pengajuan kunjungan tamu (read/update/delete khusus admin, create publik tervalidasi)."
+    },
+    "/visit_status/{regNumber}": {
+      "schema": { "$ref": "VisitStatusPublic" },
+      "description": "Proyeksi publik non-sensitif untuk Cek Status berdasarkan nomor registrasi unik."
+    },
+    "/visit_status/{regNumber}/history/{historyId}": {
+      "schema": { "$ref": "VisitStatusHistory" },
+      "description": "Riwayat perubahan status kunjungan non-sensitif."
+    },
+    "/guest_book/{entryId}": {
+      "schema": { "$ref": "GuestBookEntry" },
+      "description": "Catatan kedatangan dan kepulangan Buku Tamu Digital (khusus admin)."
+    },
+    "/school_settings/{settingId}": {
+      "schema": { "$ref": "SchoolSettings" },
+      "description": "Konfigurasi profil SMA Negeri 1 Bandung (dokumen tunggal 'main')."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "ActivityLog" },
+      "description": "Log audit tindakan admin (khusus admin, immutable)."
+    }
+  }
+}

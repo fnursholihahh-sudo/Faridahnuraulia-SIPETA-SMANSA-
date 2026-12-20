@@ -1,0 +1,248 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Galaxy Navy Blue Palette */
+    --galaxy-deep: #050b1e;
+    --galaxy-dark: #081a3a;
+    --galaxy-midnight: #0b2454;
+    --galaxy-electric: #145eff;
+    --galaxy-neon: #318bff;
+    --galaxy-ice: #8bcbff;
+    --galaxy-white: #f5f8ff;
+    --galaxy-muted: #9eb7dc;
+    color-scheme: dark;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--galaxy-deep);
+    color: var(--galaxy-white);
+  }
+
+  body {
+    background-color: var(--galaxy-deep);
+    color: var(--galaxy-white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pure CSS Galaxy Background — Deep Navy → Dark Blue → Midnight Blue + Soft Radial Glows */
+  .bg-galaxy {
+    position: relative;
+    background-color: #050b1e;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 15% 8%, rgba(20, 94, 255, 0.24) 0%, rgba(20, 94, 255, 0) 65%),
+      radial-gradient(ellipse 55% 45% at 88% 18%, rgba(49, 139, 255, 0.18) 0%, rgba(49, 139, 255, 0) 68%),
+      radial-gradient(ellipse 65% 55% at 52% 92%, rgba(11, 36, 84, 0.65) 0%, rgba(5, 11, 30, 0) 72%),
+      linear-gradient(155deg, #050b1e 0%, #081a3a 48%, #0b2454 100%);
+    background-attachment: fixed;
+  }
+
+  /* Subtle CSS Star Particles Layer */
+  .bg-galaxy::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.48;
+    background-image:
+      radial-gradient(1px 1px at 8% 14%, rgba(245, 248, 255, 0.85) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 22% 38%, rgba(139, 203, 255, 0.75) 50%, transparent 100%),
+      radial-gradient(1px 1px at 36% 12%, rgba(245, 248, 255, 0.65) 50%, transparent 100%),
+      radial-gradient(1.2px 1.2px at 49% 29%, rgba(139, 203, 255, 0.65) 50%, transparent 100%),
+      radial-gradient(1px 1px at 63% 9%, rgba(245, 248, 255, 0.8) 50%, transparent 100%),
+      radial-gradient(1.6px 1.6px at 78% 24%, rgba(139, 203, 255, 0.7) 50%, transparent 100%),
+      radial-gradient(1px 1px at 91% 16%, rgba(245, 248, 255, 0.75) 50%, transparent 100%),
+      radial-gradient(1px 1px at 14% 66%, rgba(139, 203, 255, 0.55) 50%, transparent 100%),
+      radial-gradient(1.4px 1.4px at 31% 78%, rgba(245, 248, 255, 0.55) 50%, transparent 100%),
+      radial-gradient(1px 1px at 54% 62%, rgba(139, 203, 255, 0.5) 50%, transparent 100%),
+      radial-gradient(1.2px 1.2px at 72% 71%, rgba(245, 248, 255, 0.6) 50%, transparent 100%),
+      radial-gradient(1px 1px at 86% 58%, rgba(139, 203, 255, 0.65) 50%, transparent 100%),
+      radial-gradient(1px 1px at 95% 84%, rgba(245, 248, 255, 0.5) 50%, transparent 100%),
+      radial-gradient(1.2px 1.2px at 6% 90%, rgba(139, 203, 255, 0.45) 50%, transparent 100%),
+      radial-gradient(1px 1px at 44% 88%, rgba(245, 248, 255, 0.5) 50%, transparent 100%),
+      radial-gradient(1px 1px at 68% 42%, rgba(139, 203, 255, 0.45) 50%, transparent 100%);
+    background-size: 100% 100%;
+  }
+
+  /* Subtle Galaxy Hero Overlay */
+  .bg-galaxy-hero {
+    position: relative;
+    background-image:
+      radial-gradient(ellipse 60% 70% at 80% 20%, rgba(20, 94, 255, 0.32) 0%, rgba(20, 94, 255, 0) 68%),
+      radial-gradient(ellipse 50% 60% at 12% 85%, rgba(49, 139, 255, 0.22) 0%, rgba(49, 139, 255, 0) 70%),
+      linear-gradient(135deg, rgba(5, 11, 30, 0.92) 0%, rgba(8, 26, 58, 0.88) 52%, rgba(11, 36, 84, 0.9) 100%);
+  }
+
+  .bg-navy-gradient {
+    background-image: linear-gradient(135deg, #145eff 0%, #318bff 100%);
+    box-shadow: 0 6px 22px -6px rgba(20, 94, 255, 0.55);
+  }
+
+  .bg-navy-gradient:hover:not(:disabled) {
+    box-shadow: 0 8px 28px -4px rgba(49, 139, 255, 0.68);
+  }
+
+  .bg-navy-sidebar {
+    background-image:
+      radial-gradient(ellipse 90% 40% at 50% 0%, rgba(20, 94, 255, 0.2) 0%, transparent 70%),
+      linear-gradient(180deg, #050b1e 0%, #071633 60%, #081a3a 100%);
+  }
+
+  /* Glassmorphism Surface */
+  .glass-card {
+    background: linear-gradient(145deg, rgba(8, 26, 58, 0.78) 0%, rgba(11, 36, 84, 0.48) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(49, 139, 255, 0.22);
+    box-shadow:
+      0 14px 36px -18px rgba(2, 6, 18, 0.85),
+      inset 0 1px 0 rgba(139, 203, 255, 0.1);
+  }
+
+  .glass-card-hover {
+    transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+  }
+
+  .glass-card-hover:hover {
+    border-color: rgba(49, 139, 255, 0.48);
+    box-shadow:
+      0 16px 40px -14px rgba(20, 94, 255, 0.34),
+      inset 0 1px 0 rgba(139, 203, 255, 0.16);
+    transform: translateY(-2px);
+  }
+
+  .glass-modal {
+    background: linear-gradient(160deg, rgba(8, 26, 58, 0.96) 0%, rgba(5, 11, 30, 0.98) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(49, 139, 255, 0.32);
+    box-shadow:
+      0 24px 64px -16px rgba(2, 6, 18, 0.92),
+      0 0 36px -12px rgba(20, 94, 255, 0.32);
+  }
+
+  /* Primary Electric Blue Button */
+  .btn-electric {
+    background-image: linear-gradient(135deg, #145eff 0%, #318bff 100%);
+    color: #f5f8ff;
+    box-shadow: 0 6px 22px -6px rgba(20, 94, 255, 0.58);
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease, filter 220ms ease;
+  }
+
+  .btn-electric:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 10px 28px -4px rgba(49, 139, 255, 0.72);
+    transform: translateY(-1px);
+  }
+
+  .btn-electric:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  /* Secondary Glass Button */
+  .btn-glass {
+    background: rgba(11, 36, 84, 0.58);
+    color: #f5f8ff;
+    border: 1px solid rgba(49, 139, 255, 0.32);
+    backdrop-filter: blur(8px);
+    transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+  }
+
+  .btn-glass:hover:not(:disabled) {
+    background: rgba(20, 94, 255, 0.24);
+    border-color: rgba(139, 203, 255, 0.55);
+    box-shadow: 0 0 18px -6px rgba(49, 139, 255, 0.45);
+  }
+
+  .btn-glass:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  /* Dark Blue Form Control */
+  .galaxy-input {
+    background-color: rgba(5, 16, 40, 0.85);
+    border: 1px solid rgba(49, 139, 255, 0.28);
+    color: #f5f8ff;
+    transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+  }
+
+  .galaxy-input::placeholder {
+    color: #7c9ac4;
+  }
+
+  .galaxy-input:focus {
+    outline: none;
+    background-color: rgba(8, 24, 56, 0.94);
+    border-color: #318bff;
+    box-shadow: 0 0 0 3px rgba(49, 139, 255, 0.22), 0 0 16px -4px rgba(49, 139, 255, 0.4);
+  }
+
+  .galaxy-input option {
+    background-color: #081a3a;
+    color: #f5f8ff;
+  }
+
+  .glow-blue {
+    box-shadow: 0 0 28px -4px rgba(49, 139, 255, 0.45);
+  }
+
+  .sidebar-active-glow {
+    background-image: linear-gradient(135deg, rgba(20, 94, 255, 0.92) 0%, rgba(49, 139, 255, 0.88) 100%);
+    box-shadow: 0 6px 22px -6px rgba(49, 139, 255, 0.72), inset 0 1px 0 rgba(245, 248, 255, 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card-hover:hover,
+  .btn-electric:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  .bg-galaxy {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .bg-galaxy::before {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

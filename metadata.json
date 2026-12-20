@@ -1,0 +1,6 @@
+{
+  "name": "SIPETA SMANSA — Sistem Informasi Penerimaan Tamu SMA Negeri 1 Bandung",
+  "description": "Sistem Informasi Penerimaan Tamu Digital resmi SMA Negeri 1 Bandung (NPSN 20219271), Jl. Ir. H. Juanda No. 93, Bandung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

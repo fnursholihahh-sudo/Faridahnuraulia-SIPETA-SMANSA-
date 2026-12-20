@@ -1,0 +1,401 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVE HELPERS ====================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRegNumber(id) {
+      return id is string && id.size() >= 10 && id.size() <= 40 && id.matches('^SMANSA-[A-Z0-9\\-]+$');
+    }
+
+    function isValidDateStr(s) {
+      return s is string && s.size() == 10 && s.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(s) {
+      return s is string && s.size() == 5 && s.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidStatusEnum(s) {
+      return s is string && s in ['MENUNGGU PERSETUJUAN', 'DISETUJUI', 'DITOLAK', 'SELESAI'];
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'fnursholihahh@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedSuperAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.status == 'active'
+      );
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedSuperAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.status == 'active' &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+      );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidAdminProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'email', 'role', 'status', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.role in ['super_admin', 'admin'] &&
+        data.status in ['active', 'inactive'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVisitRequest(data, regNumber) {
+      return data.keys().hasAll([
+          'registrationNumber', 'fullName', 'origin', 'category', 'phone', 'email',
+          'purpose', 'meetWith', 'visitDate', 'visitTime', 'visitorCount', 'additionalNote',
+          'hasDocument', 'documentOriginalName', 'documentMime', 'documentSize',
+          'status', 'adminNote', 'isWalkIn', 'consentAccurate', 'consentRules', 'consentPrivacy',
+          'reviewedByUid', 'reviewedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'registrationNumber', 'fullName', 'origin', 'category', 'phone', 'email',
+          'purpose', 'meetWith', 'visitDate', 'visitTime', 'visitorCount', 'additionalNote',
+          'hasDocument', 'documentOriginalName', 'documentMime', 'documentSize',
+          'status', 'adminNote', 'isWalkIn', 'consentAccurate', 'consentRules', 'consentPrivacy',
+          'reviewedByUid', 'reviewedByName', 'reviewedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.registrationNumber == regNumber &&
+        isValidRegNumber(data.registrationNumber) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.origin is string && data.origin.size() >= 2 && data.origin.size() <= 140 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 25 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.purpose is string && data.purpose.size() >= 5 && data.purpose.size() <= 250 &&
+        data.meetWith is string && data.meetWith.size() >= 2 && data.meetWith.size() <= 140 &&
+        isValidDateStr(data.visitDate) &&
+        isValidTimeStr(data.visitTime) &&
+        data.visitorCount is number && data.visitorCount >= 1 && data.visitorCount <= 100 &&
+        data.additionalNote is string && data.additionalNote.size() <= 500 &&
+        data.hasDocument is bool &&
+        data.documentOriginalName is string && data.documentOriginalName.size() <= 160 &&
+        data.documentMime is string && data.documentMime.size() <= 80 &&
+        data.documentSize is number && data.documentSize >= 0 && data.documentSize <= 10485760 &&
+        isValidStatusEnum(data.status) &&
+        data.adminNote is string && data.adminNote.size() <= 500 &&
+        data.isWalkIn is bool &&
+        data.consentAccurate is bool &&
+        data.consentRules is bool &&
+        data.consentPrivacy is bool &&
+        data.reviewedByUid is string && data.reviewedByUid.size() <= 128 &&
+        data.reviewedByName is string && data.reviewedByName.size() <= 120 &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVisitStatus(data, regNumber) {
+      return data.keys().hasAll([
+          'registrationNumber', 'fullName', 'origin', 'purpose', 'meetWith',
+          'visitDate', 'visitTime', 'visitorCount', 'status', 'adminNote',
+          'submittedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'registrationNumber', 'fullName', 'origin', 'purpose', 'meetWith',
+          'visitDate', 'visitTime', 'visitorCount', 'status', 'adminNote',
+          'submittedAt', 'updatedAt'
+        ]) &&
+        data.registrationNumber == regNumber &&
+        isValidRegNumber(data.registrationNumber) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.origin is string && data.origin.size() >= 2 && data.origin.size() <= 140 &&
+        data.purpose is string && data.purpose.size() >= 5 && data.purpose.size() <= 250 &&
+        data.meetWith is string && data.meetWith.size() >= 2 && data.meetWith.size() <= 140 &&
+        isValidDateStr(data.visitDate) &&
+        isValidTimeStr(data.visitTime) &&
+        data.visitorCount is number && data.visitorCount >= 1 && data.visitorCount <= 100 &&
+        isValidStatusEnum(data.status) &&
+        data.adminNote is string && data.adminNote.size() <= 500 &&
+        data.submittedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStatusHistory(data) {
+      return data.keys().hasAll(['oldStatus', 'newStatus', 'note', 'actorName', 'createdAt']) &&
+        data.keys().hasOnly(['oldStatus', 'newStatus', 'note', 'actorName', 'createdAt']) &&
+        data.oldStatus is string && data.oldStatus.size() <= 40 &&
+        isValidStatusEnum(data.newStatus) &&
+        data.note is string && data.note.size() <= 500 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGuestBook(data) {
+      return data.keys().hasAll([
+          'requestId', 'registrationNumber', 'fullName', 'origin', 'purpose', 'meetWith',
+          'arrivalDate', 'checkInTime', 'checkOutTime', 'receivedByUid', 'receivedByName',
+          'isWalkIn', 'note', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requestId', 'registrationNumber', 'fullName', 'origin', 'purpose', 'meetWith',
+          'arrivalDate', 'checkInTime', 'checkOutTime', 'receivedByUid', 'receivedByName',
+          'isWalkIn', 'note', 'createdAt'
+        ]) &&
+        data.requestId is string && data.requestId.size() <= 64 &&
+        data.registrationNumber is string && data.registrationNumber.size() >= 4 && data.registrationNumber.size() <= 40 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.origin is string && data.origin.size() >= 2 && data.origin.size() <= 140 &&
+        data.purpose is string && data.purpose.size() >= 2 && data.purpose.size() <= 250 &&
+        data.meetWith is string && data.meetWith.size() >= 2 && data.meetWith.size() <= 140 &&
+        isValidDateStr(data.arrivalDate) &&
+        isValidTimeStr(data.checkInTime) &&
+        data.checkOutTime is string && (data.checkOutTime.size() == 0 || isValidTimeStr(data.checkOutTime)) &&
+        isValidId(data.receivedByUid) &&
+        data.receivedByName is string && data.receivedByName.size() >= 1 && data.receivedByName.size() <= 120 &&
+        data.isWalkIn is bool &&
+        data.note is string && data.note.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll([
+          'appName', 'schoolName', 'npsn', 'address', 'phone', 'email', 'website',
+          'welcomeTitle', 'welcomeMessage', 'appDescription', 'serviceDays', 'serviceHours',
+          'serviceNote', 'requirements', 'rules', 'targetUnits', 'visitorCategories',
+          'maxUploadMb', 'picTitle', 'picName', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'appName', 'schoolName', 'npsn', 'address', 'phone', 'email', 'website',
+          'welcomeTitle', 'welcomeMessage', 'appDescription', 'serviceDays', 'serviceHours',
+          'serviceNote', 'requirements', 'rules', 'targetUnits', 'visitorCategories',
+          'maxUploadMb', 'picTitle', 'picName', 'updatedAt'
+        ]) &&
+        data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 80 &&
+        data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 120 &&
+        data.npsn is string && data.npsn.size() >= 4 && data.npsn.size() <= 20 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 240 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.website is string && data.website.size() <= 160 &&
+        data.welcomeTitle is string && data.welcomeTitle.size() <= 200 &&
+        data.welcomeMessage is string && data.welcomeMessage.size() <= 1000 &&
+        data.appDescription is string && data.appDescription.size() <= 600 &&
+        data.serviceDays is string && data.serviceDays.size() >= 2 && data.serviceDays.size() <= 80 &&
+        data.serviceHours is string && data.serviceHours.size() >= 2 && data.serviceHours.size() <= 80 &&
+        data.serviceNote is string && data.serviceNote.size() <= 300 &&
+        isValidStringList(data.requirements, 30) &&
+        isValidStringList(data.rules, 30) &&
+        isValidStringList(data.targetUnits, 30) &&
+        isValidStringList(data.visitorCategories, 30) &&
+        data.maxUploadMb is number && data.maxUploadMb >= 1 && data.maxUploadMb <= 5 &&
+        data.picTitle is string && data.picTitle.size() <= 140 &&
+        data.picName is string && data.picName.size() <= 140 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['adminUid', 'adminName', 'action', 'targetType', 'targetRef', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['adminUid', 'adminName', 'action', 'targetType', 'targetRef', 'details', 'createdAt']) &&
+        isValidId(data.adminUid) &&
+        data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 120 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+        data.targetRef is string && data.targetRef.size() >= 1 && data.targetRef.size() <= 80 &&
+        data.details is string && data.details.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // One-time atomic bootstrap lock flag (no PII stored; permanently immutable once created)
+    match /app_meta/{metaId} {
+      allow get: if isValidId(metaId) && metaId == 'admin_bootstrap';
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        metaId == 'admin_bootstrap' &&
+        !exists(/databases/$(database)/documents/app_meta/admin_bootstrap) &&
+        incoming().keys().hasAll(['initialized', 'createdAt']) &&
+        incoming().keys().hasOnly(['initialized', 'createdAt']) &&
+        incoming().initialized == true &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    // Admins registry (no passwords stored)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && isValidAdminProfile(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        (
+          (uid == request.auth.uid &&
+            !exists(/databases/$(database)/documents/app_meta/admin_bootstrap) &&
+            existsAfter(/databases/$(database)/documents/app_meta/admin_bootstrap) &&
+            incoming().email == request.auth.token.email &&
+            incoming().role == 'super_admin' &&
+            incoming().status == 'active') ||
+          isSuperAdmin()
+        );
+      allow update: if isSuperAdmin() && isValidId(uid) && isValidAdminProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'role', 'status']);
+      allow delete: if isSuperAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Main visit requests collection (PII protected: read/update/delete ADMIN ONLY)
+    match /visit_requests/{regNumber} {
+      allow get: if isAdmin() && isValidRegNumber(regNumber);
+      allow list: if isAdmin();
+      allow create: if isValidRegNumber(regNumber) &&
+        isValidVisitRequest(incoming(), regNumber) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          // Public visitor submission (no login required, forced pending state + atomic status projection)
+          (
+            incoming().phone.size() >= 9 &&
+            incoming().email.size() >= 5 &&
+            incoming().status == 'MENUNGGU PERSETUJUAN' &&
+            incoming().adminNote == '' &&
+            incoming().isWalkIn == false &&
+            incoming().consentAccurate == true &&
+            incoming().consentRules == true &&
+            incoming().consentPrivacy == true &&
+            incoming().reviewedByUid == '' &&
+            incoming().reviewedByName == '' &&
+            !('reviewedAt' in incoming()) &&
+            existsAfter(/databases/$(database)/documents/visit_status/$(regNumber))
+          ) ||
+          // Admin walk-in entry
+          (
+            isAdmin() &&
+            incoming().isWalkIn == true
+          )
+        );
+      allow update: if isAdmin() && isValidRegNumber(regNumber) && isValidVisitRequest(incoming(), regNumber) &&
+        incoming().registrationNumber == existing().registrationNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().reviewedByUid == request.auth.uid &&
+        incoming().reviewedAt == request.time &&
+        (incoming().status != 'DITOLAK' || incoming().adminNote.size() >= 5) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'reviewedByUid', 'reviewedByName', 'reviewedAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidRegNumber(regNumber);
+    }
+
+    // Public non-sensitive status check projection (NO email, NO phone, single-doc get ONLY)
+    match /visit_status/{regNumber} {
+      allow get: if isValidRegNumber(regNumber);
+      allow list: if false;
+      allow create: if isValidRegNumber(regNumber) &&
+        isValidVisitStatus(incoming(), regNumber) &&
+        incoming().submittedAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().status == 'MENUNGGU PERSETUJUAN' &&
+            incoming().adminNote == '' &&
+            existsAfter(/databases/$(database)/documents/visit_requests/$(regNumber)) &&
+            getAfter(/databases/$(database)/documents/visit_requests/$(regNumber)).data.status == 'MENUNGGU PERSETUJUAN' &&
+            getAfter(/databases/$(database)/documents/visit_requests/$(regNumber)).data.fullName == incoming().fullName
+          ) ||
+          isAdmin()
+        );
+      allow update: if isAdmin() && isValidRegNumber(regNumber) && isValidVisitStatus(incoming(), regNumber) &&
+        incoming().registrationNumber == existing().registrationNumber &&
+        incoming().submittedAt == existing().submittedAt &&
+        incoming().updatedAt == request.time &&
+        (incoming().status != 'DITOLAK' || incoming().adminNote.size() >= 5) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidRegNumber(regNumber);
+
+      match /history/{historyId} {
+        allow get: if isValidRegNumber(regNumber) && isValidId(historyId) &&
+          exists(/databases/$(database)/documents/visit_status/$(regNumber));
+        allow list: if isValidRegNumber(regNumber) &&
+          exists(/databases/$(database)/documents/visit_status/$(regNumber));
+        allow create: if isValidRegNumber(regNumber) && isValidId(historyId) &&
+          isValidStatusHistory(incoming()) &&
+          incoming().createdAt == request.time &&
+          (
+            (
+              incoming().oldStatus == '' &&
+              incoming().newStatus == 'MENUNGGU PERSETUJUAN' &&
+              existsAfter(/databases/$(database)/documents/visit_requests/$(regNumber))
+            ) ||
+            isAdmin()
+          );
+        allow update: if false;
+        allow delete: if isAdmin() && isValidRegNumber(regNumber) && isValidId(historyId);
+      }
+    }
+
+    // Digital guest book (Admin ONLY)
+    match /guest_book/{entryId} {
+      allow get: if isAdmin() && isValidId(entryId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(entryId) && isValidGuestBook(incoming()) &&
+        incoming().receivedByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(entryId) && isValidGuestBook(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().receivedByUid == existing().receivedByUid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['checkOutTime', 'note']);
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    // School profile settings (single document 'main')
+    match /school_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(settingId) && settingId == 'main' &&
+        isValidSchoolSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Immutable audit activity logs (Admin ONLY)
+    match /activity_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidActivityLog(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
